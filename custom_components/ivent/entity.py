@@ -197,13 +197,16 @@ class IVentGroupEntity(IVentBaseEntity):
         super().__init__(coordinator)
         self._group_id = group_data.id
 
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"{coordinator.config_entry.entry_id}_{self._group_id}")},
-            name=group_data.name,
-            manufacturer="i-Vent",
-            model="Ventilation Group",
-        )
-        self._attr_device_info.update(_via_device(coordinator))  # type: ignore[typeddict-item]
+        # Polja hranimo v navadnem slovarju in DeviceInfo vsakič sestavimo na novo:
+        # v HA >= 2026.12 je DeviceInfo dataclass, v starejših TypedDict (dict).
+        self._device_info_fields: Dict[str, Any] = {
+            "identifiers": {(DOMAIN, f"{coordinator.config_entry.entry_id}_{self._group_id}")},
+            "name": group_data.name,
+            "manufacturer": "i-Vent",
+            "model": "Ventilation Group",
+            **_via_device(coordinator),
+        }
+        self._attr_device_info = DeviceInfo(**self._device_info_fields)
 
     # ------------------------------------------------------------------
     # Single property: always fresh from coordinator.data (no local copy)
@@ -438,7 +441,8 @@ class IVentGroupEntity(IVentBaseEntity):
     def _refresh_device_info(self) -> None:
         group = self._group
         if group and self._attr_device_info:
-            self._attr_device_info["name"] = group.name
+            self._device_info_fields["name"] = group.name
+            self._attr_device_info = DeviceInfo(**self._device_info_fields)
 
 
 class IVentDeviceEntity(IVentBaseEntity):
@@ -459,14 +463,16 @@ class IVentDeviceEntity(IVentBaseEntity):
         super().__init__(coordinator)
         self._device_mac = device_data.mac_address
 
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, self._device_mac)},
-            name=device_data.device_name,
-            manufacturer="i-Vent",
-            model="Smart Ventilator",
-            sw_version=device_data.firmware_version or None,
-        )
-        self._attr_device_info.update(_via_device(coordinator))  # type: ignore[typeddict-item]
+        # Glej opombo pri IVentGroupEntity: polja v slovarju, DeviceInfo ob vsaki spremembi nov.
+        self._device_info_fields: Dict[str, Any] = {
+            "identifiers": {(DOMAIN, self._device_mac)},
+            "name": device_data.device_name,
+            "manufacturer": "i-Vent",
+            "model": "Smart Ventilator",
+            "sw_version": device_data.firmware_version or None,
+            **_via_device(coordinator),
+        }
+        self._attr_device_info = DeviceInfo(**self._device_info_fields)
 
     # ------------------------------------------------------------------
     # Single property: always fresh from coordinator.data (no local copy)
@@ -492,9 +498,10 @@ class IVentDeviceEntity(IVentBaseEntity):
     def _refresh_device_info(self) -> None:
         device = self._device
         if device and self._attr_device_info:
-            self._attr_device_info["name"] = device.device_name
+            self._device_info_fields["name"] = device.device_name
             if device.firmware_version:
-                self._attr_device_info["sw_version"] = device.firmware_version
+                self._device_info_fields["sw_version"] = device.firmware_version
+            self._attr_device_info = DeviceInfo(**self._device_info_fields)
 
 
 class IVentScheduleEntity(IVentBaseEntity):

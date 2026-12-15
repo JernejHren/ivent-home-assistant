@@ -1,4 +1,6 @@
 """Združljivost s HA 2026.x (via_device -> via_device_id) in ravnanje z ID-jem lokacije v oblaku."""
+import dataclasses
+import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.data_entry_flow import FlowResultType
@@ -55,6 +57,49 @@ def test_support_detection_follows_deviceinfo_keys():
     # v tem okolju je rezultat odvisen od verzije HA; mora biti bool in skladen z DeviceInfo
     keys = getattr(entity_mod.DeviceInfo, "__annotations__", {})
     assert entity_mod._supports_via_device_id() == ("via_device_id" in keys)
+
+
+# --- DeviceInfo: HA >= 2026.12 je dataclass, prej TypedDict; ne smemo ga spreminjati kot slovar -----
+
+_IS_DATACLASS = dataclasses.is_dataclass(entity_mod.DeviceInfo)
+
+
+def _info_value(info, key):
+    """Prebere polje DeviceInfo brez zastarelega dostopa kot pri slovarju."""
+    return getattr(info, key) if _IS_DATACLASS else info[key]
+
+
+async def test_group_and_device_info_refresh_without_deprecation(hass, caplog):
+    import copy
+    from custom_components.ivent.coordinator import IVentGroupData
+    from tests.components.ivent.conftest import MOCK_INFO_DATA
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    hub = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}, name="i-Vent System")
+    group = IVentGroupData(raw=copy.deepcopy(MOCK_INFO_DATA["groups"][0]))
+    dev = MagicMock(mac_address="aa:bb", device_name="Stara", firmware_version="1.0")
+    coord = _coordinator(hass, entry)
+    coord.data.groups_by_id = {group.id: group}
+    coord.data.devices_by_mac = {"aa:bb": dev}
+
+    with caplog.at_level(logging.DEBUG):
+        g = entity_mod.IVentGroupEntity(coord, group)
+        d = entity_mod.IVentDeviceEntity(coord, dev)
+        group.raw["name"] = "Nova skupina"
+        dev.device_name, dev.firmware_version = "Nova", "2.0"
+        g._refresh_device_info()
+        d._refresh_device_info()
+
+        assert _info_value(g._attr_device_info, "name") == "Nova skupina"
+        assert _info_value(d._attr_device_info, "name") == "Nova"
+        assert _info_value(d._attr_device_info, "sw_version") == "2.0"
+        for info in (g._attr_device_info, d._attr_device_info):
+            if entity_mod._supports_via_device_id():
+                assert _info_value(info, "via_device_id") == hub.id
+            else:
+                assert _info_value(info, "via_device") == (DOMAIN, entry.entry_id)
+    assert "deprecated" not in caplog.text and "Detected code" not in caplog.text
 
 
 # --- ID lokacije: v oblaku obvezen, pri hibridu ga lahko določi lokalno odkrivanje ---------
