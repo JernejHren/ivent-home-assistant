@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.3 — 2026-12-17
+
+### Fixed
+- **No more `DeviceInfo` deprecation warnings on Home Assistant 2026.12** (#18, #19, thanks to @jasasonc). Home Assistant 2026.12 turned `DeviceInfo` from a dictionary into a dataclass, so updating it like a dictionary logged "Detected code that ... deprecated" warnings and would stop working in HA 2027.12. The group and device entities now build a new `DeviceInfo` instead of changing the existing one. Older Home Assistant versions keep working.
+
+### Changed
+- **Less work on every state update** (#20). In local and combined mode the Master pushes updates every few seconds, and each update rebuilt the device info of every entity. It is now rebuilt only when the group or device name or the firmware version really changes.
+
+### Tests
+- Added a test that refreshing group and device info raises no deprecation warning, and that nothing is rebuilt when nothing changed.
+
 ## 0.3.2 — 2026-11-26
 
 ### Added
