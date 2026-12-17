@@ -50,6 +50,12 @@ def _supports_via_device_id() -> bool:
     return "via_device_id" in getattr(DeviceInfo, "__annotations__", {})
 
 
+def _build_device_info(fields: Dict[str, Any]) -> DeviceInfo:
+    """Zgradi DeviceInfo iz polj (dataclass v HA >= 2026.12, TypedDict prej)."""
+    # unused-ignore: na novejši HA (dataclass) ignore ni potreben.
+    return DeviceInfo(**fields)  # type: ignore[typeddict-item,no-any-return,unused-ignore]
+
+
 def _via_device(coordinator: IVentCoordinator) -> Dict[str, Any]:
     """Povezava naprave s servisno napravo "i-Vent System" (ustvarjena v async_setup_entry)."""
     entry_id = coordinator.config_entry.entry_id
@@ -206,7 +212,7 @@ class IVentGroupEntity(IVentBaseEntity):
             "model": "Ventilation Group",
             **_via_device(coordinator),
         }
-        self._attr_device_info = DeviceInfo(**self._device_info_fields)
+        self._attr_device_info = _build_device_info(self._device_info_fields)
 
     # ------------------------------------------------------------------
     # Single property: always fresh from coordinator.data (no local copy)
@@ -440,9 +446,14 @@ class IVentGroupEntity(IVentBaseEntity):
 
     def _refresh_device_info(self) -> None:
         group = self._group
-        if group and self._attr_device_info:
-            self._device_info_fields["name"] = group.name
-            self._attr_device_info = DeviceInfo(**self._device_info_fields)
+        if not group or not self._attr_device_info:
+            return
+        # Lokalni push osvežuje koordinatorja na nekaj sekund: DeviceInfo
+        # zgradimo znova samo, če se je ime res spremenilo.
+        if self._device_info_fields.get("name") == group.name:
+            return
+        self._device_info_fields["name"] = group.name
+        self._attr_device_info = _build_device_info(self._device_info_fields)
 
 
 class IVentDeviceEntity(IVentBaseEntity):
@@ -472,7 +483,7 @@ class IVentDeviceEntity(IVentBaseEntity):
             "sw_version": device_data.firmware_version or None,
             **_via_device(coordinator),
         }
-        self._attr_device_info = DeviceInfo(**self._device_info_fields)
+        self._attr_device_info = _build_device_info(self._device_info_fields)
 
     # ------------------------------------------------------------------
     # Single property: always fresh from coordinator.data (no local copy)
@@ -497,11 +508,21 @@ class IVentDeviceEntity(IVentBaseEntity):
 
     def _refresh_device_info(self) -> None:
         device = self._device
-        if device and self._attr_device_info:
+        if not device or not self._attr_device_info:
+            return
+        # Glej opombo pri IVentGroupEntity: ponovna gradnja samo ob dejanski spremembi.
+        changed = False
+        if self._device_info_fields.get("name") != device.device_name:
             self._device_info_fields["name"] = device.device_name
-            if device.firmware_version:
-                self._device_info_fields["sw_version"] = device.firmware_version
-            self._attr_device_info = DeviceInfo(**self._device_info_fields)
+            changed = True
+        if (
+            device.firmware_version
+            and self._device_info_fields.get("sw_version") != device.firmware_version
+        ):
+            self._device_info_fields["sw_version"] = device.firmware_version
+            changed = True
+        if changed:
+            self._attr_device_info = _build_device_info(self._device_info_fields)
 
 
 class IVentScheduleEntity(IVentBaseEntity):

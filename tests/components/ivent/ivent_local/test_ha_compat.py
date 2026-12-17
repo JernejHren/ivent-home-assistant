@@ -101,6 +101,13 @@ async def test_group_and_device_info_refresh_without_deprecation(hass, caplog):
                 assert _info_value(info, "via_device") == (DOMAIN, entry.entry_id)
     assert "deprecated" not in caplog.text and "Detected code" not in caplog.text
 
+    # Brez spremembe imena/različice se DeviceInfo ne zgradi znova.
+    g_info, d_info = g._attr_device_info, d._attr_device_info
+    g._refresh_device_info()
+    d._refresh_device_info()
+    assert g._attr_device_info is g_info
+    assert d._attr_device_info is d_info
+
 
 # --- ID lokacije: v oblaku obvezen, pri hibridu ga lahko določi lokalno odkrivanje ---------
 
