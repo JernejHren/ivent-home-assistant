@@ -27,8 +27,10 @@ from .api import (
 )
 from .const import (
     CONF_LOCAL_HOST, CONF_LOCAL_MAC, CONF_LOCATION_ID, CONF_MODE, DOMAIN, LOCAL_MODES,
-    MODE_CLOUD, MODE_HYBRID, MODE_LOCAL, OPT_AUTO_REMOVE_STALE, OPT_INFO_FALLBACK,
+    MODE_CLOUD, MODE_HYBRID, MODE_LOCAL, OPT_AUTO_REMOVE_STALE, OPT_FIRMWARE_CHECK,
+    OPT_INFO_FALLBACK,
 )
+from .firmware import firmware_check_default
 from .ivent_local.discovery import discover_master
 from .local_backend import IVentLocalBackend
 
@@ -340,12 +342,21 @@ class IVentOptionsFlow(_OptionsFlowBase):
     """Nastavitve: samodejno odstranjevanje zastarelih elementov, rezerva stanja (hibrid)."""
 
     async def async_step_init(self, user_input: Dict[str, Any] | None = None) -> ConfigFlowResult:
+        firmware_default = firmware_check_default(
+            self.config_entry.data.get(CONF_MODE, MODE_CLOUD))
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            data = dict(user_input)
+            # shrani samo odstopanje od privzetega, da preklop v lokalni način velja
+            if data.get(OPT_FIRMWARE_CHECK) == firmware_default:
+                del data[OPT_FIRMWARE_CHECK]
+            return self.async_create_entry(data=data)
         options = self.config_entry.options
         schema: Dict[Any, Any] = {
             vol.Optional(
                 OPT_AUTO_REMOVE_STALE, default=options.get(OPT_AUTO_REMOVE_STALE, False)): bool,
+            vol.Optional(
+                OPT_FIRMWARE_CHECK,
+                default=options.get(OPT_FIRMWARE_CHECK, firmware_default)): bool,
         }
         if self.config_entry.data.get(CONF_MODE) == MODE_HYBRID:
             schema[vol.Optional(

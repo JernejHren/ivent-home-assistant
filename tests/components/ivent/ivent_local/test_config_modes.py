@@ -224,7 +224,7 @@ async def test_options_flow_per_mode(hass):
     result = await hass.config_entries.options.async_init(cloud.entry_id)
     assert result["type"] is FlowResultType.FORM  # oblak: samo samodejno odstranjevanje
     keys = [str(k) for k in result["data_schema"].schema]
-    assert keys == ["auto_remove_stale"]
+        assert keys == ["auto_remove_stale", "firmware_check"]
 
 
 # --- migracija, backend, diagnostika ----------------------------------------
