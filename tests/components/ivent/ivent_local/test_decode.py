@@ -113,6 +113,16 @@ def test_build_info_matches_cloud_shape(reads, cloud_info):
                 assert d[k] == cd[k], k
 
 
+def test_build_info_group_durations_win_over_remote():
+    group = {
+        "id": 1, "name": "A", "profile": {},
+        "remote": {"current_mode_duration_in": 40, "current_mode_duration_out": 40},
+        "current_mode_duration_in": 50, "current_mode_duration_out": 0,
+    }
+    remote = cv.build_info([group], [])["groups"][0]["remote"]
+    assert remote == {"current_mode_duration_in": 50, "current_mode_duration_out": 40}
+
+
 def test_build_info_keeps_profile(reads):
     """The group profile decoded from the Master list survives build_info."""
     _, groups = _groups(reads)

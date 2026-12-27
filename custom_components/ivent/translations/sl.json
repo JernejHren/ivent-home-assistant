@@ -101,6 +101,7 @@
       "night2_duration": {
         "name": "Trajanje nočnega načina 2"
       },
+      "airflow_direction": {"name": "Smer pretoka zraka", "state": {"inwards": "Noter", "outwards": "Ven", "stopped": "Ustavljeno"}},
       "connection_mode": {
         "name": "Način povezave",
         "state": {

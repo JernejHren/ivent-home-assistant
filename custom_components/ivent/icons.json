@@ -60,6 +60,7 @@
       }
     },
     "sensor": {
+      "airflow_direction": {"default": "mdi:swap-horizontal", "state": {"inwards": "mdi:home-import-outline", "outwards": "mdi:home-export-outline", "stopped": "mdi:fan-off"}},
       "connection_mode": {
         "default": "mdi:lan-connect",
         "state": {

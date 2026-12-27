@@ -101,6 +101,7 @@
       "night2_duration": {
         "name": "Night mode 2 duration"
       },
+      "airflow_direction": {"name": "Airflow direction", "state": {"inwards": "Inwards", "outwards": "Outwards", "stopped": "Stopped"}},
       "connection_mode": {
         "name": "Connection mode",
         "state": {

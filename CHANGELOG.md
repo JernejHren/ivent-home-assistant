@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Airflow direction sensor per unit** (#22), diagnostic and disabled by default: *Inwards*, *Outwards* or *Stopped*. It is computed from the group state and the unit's reverse flow setting, so it needs no extra requests. It follows the calculation of the official app, except that it shows *stopped* during Snooze and Night modes. When the durations are not reported (cloud mode), the defaults are used (65 s recuperation, 30 min summer mode).
+
 ## 0.3.3 — 2026-12-17
 
 ### Fixed
