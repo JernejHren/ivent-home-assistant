@@ -13,7 +13,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
 
-from .airflow import DIRECTIONS, airflow_direction
+from .airflow import DIRECTIONS, DIRECTION_STOPPED, airflow_direction
 from .const import CONF_MODE, DOMAIN, MODE_CLOUD, MODE_HYBRID, MODE_LOCAL
 from .coordinator import IVentConfigEntry, IVentCoordinator, IVentDeviceData, IVentGroupData
 from .entity import IVentGroupEntity, IVentDeviceEntity
@@ -71,6 +71,11 @@ async def async_setup_entry(
                     new_entities.append(IVentProfileDurationSensor(coordinator, group, profile_key))
 
         for device in coordinator.data.devices_by_mac.values():
+            uid_ip = f"{device.mac_address}_ip_address"
+            if device.ip and uid_ip not in added_entities:
+                added_entities.add(uid_ip)
+                new_entities.append(IVentIpAddressSensor(coordinator, device))
+
             uid = f"{device.mac_address}_rssi"
             if uid not in added_entities:
                 added_entities.add(uid)
@@ -145,6 +150,25 @@ class IVentRssiSensor(IVentDeviceEntity, SensorEntity):
         return device.rssi if device else None
 
 
+class IVentIpAddressSensor(IVentDeviceEntity, SensorEntity):
+    """IP address of a unit (local and combined mode).
+
+    unique_id: {mac_address}_ip_address
+    """
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "ip_address"
+
+    def __init__(self, coordinator: IVentCoordinator, device_data: IVentDeviceData) -> None:
+        super().__init__(coordinator, device_data)
+        self._attr_unique_id = f"{self._device_mac}_ip_address"
+
+    @property
+    def native_value(self) -> str | None:
+        device = self._device
+        return device.ip if device else None
+
+
 class IVentAirflowDirectionSensor(IVentDeviceEntity, SensorEntity):
     """Current airflow direction of a unit, computed from its group state.
 
@@ -178,6 +202,8 @@ class IVentAirflowDirectionSensor(IVentDeviceEntity, SensorEntity):
         if group is None:
             return None, None
         changed_at = group.work_mode_changed_at
+        if device.lid_closed:
+            return DIRECTION_STOPPED, None
         return airflow_direction(
             work_mode=group.work_mode,
             special_mode=group.special_mode,

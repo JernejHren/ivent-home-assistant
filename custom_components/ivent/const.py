@@ -50,3 +50,6 @@ API_MODE_WORK_OFF = "IVentWorkOff"
 API_MODE_WORK_ON = "IVentOn"
 API_MODE_WORK_CUSTOM = "IVentCustom"
 API_MODE_DEFAULT_ON = "IVentRecuperation1" # Privzeto ob vklopu
+
+# status_esp bit set while the unit cover is pushed closed (no airflow).
+STATUS_LID_CLOSED = 256

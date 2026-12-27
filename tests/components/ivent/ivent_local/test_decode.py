@@ -123,6 +123,16 @@ def test_build_info_group_durations_win_over_remote():
     assert remote == {"current_mode_duration_in": 50, "current_mode_duration_out": 40}
 
 
+def test_build_info_passes_ip_address_on_when_known():
+    group = {"id": 1, "name": "A", "profile": {}, "remote": {}}
+    base = {"group_id": 1, "mac_address": "aa", "device_name": "a", "rssi": 0,
+            "firmware_version": 1, "alive": True, "status_esp": 0, "reverse_flow": False}
+    devices = [{**base, "ip": "192.168.1.5"}, {**base, "ip": "0.0.0.0"}]
+    out = cv.build_info([group], devices)["groups"][0]["devices"]
+    assert out[0]["ip"] == "192.168.1.5"
+    assert "ip" not in out[1]
+
+
 def test_build_info_keeps_profile(reads):
     """The group profile decoded from the Master list survives build_info."""
     _, groups = _groups(reads)

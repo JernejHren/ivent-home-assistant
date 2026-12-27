@@ -101,6 +101,7 @@
       "night2_duration": {
         "name": "Night mode 2 duration"
       },
+      "ip_address": {"name": "IP address"},
       "airflow_direction": {"name": "Airflow direction", "state": {"inwards": "Inwards", "outwards": "Outwards", "stopped": "Stopped"}},
       "connection_mode": {
         "name": "Connection mode",
@@ -117,6 +118,10 @@
       },
       "alive": {
         "name": "Connectivity"
+      },
+      "lid_closed": {
+        "name": "Cover closed",
+        "state": {"on": "Closed", "off": "Open"}
       },
       "filter": {
         "name": "Filter needs cleaning"

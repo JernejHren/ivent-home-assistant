@@ -137,8 +137,12 @@ def build_info(groups: List[Dict[str, Any]], devices: List[Dict[str, Any]],
             },
             "profile": g.get("profile") or full.get("profile", {}),
             "devices": [
-                {k: d[k] for k in ("mac_address", "device_name", "rssi", "firmware_version",
-                                   "alive", "status_esp", "reverse_flow")}
+                {
+                    **{k: d[k] for k in ("mac_address", "device_name", "rssi", "firmware_version",
+                                         "alive", "status_esp", "reverse_flow")},
+                    # Local only; the cloud API has no IP address.
+                    **({"ip": d["ip"]} if d.get("ip") not in (None, "", "0.0.0.0") else {}),
+                }
                 for d in devices if d["group_id"] == g["id"]
             ],
         })

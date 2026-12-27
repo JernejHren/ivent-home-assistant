@@ -101,6 +101,7 @@
       "night2_duration": {
         "name": "Trajanje nočnega načina 2"
       },
+      "ip_address": {"name": "IP naslov"},
       "airflow_direction": {"name": "Smer pretoka zraka", "state": {"inwards": "Noter", "outwards": "Ven", "stopped": "Ustavljeno"}},
       "connection_mode": {
         "name": "Način povezave",
@@ -117,6 +118,10 @@
       },
       "alive": {
         "name": "Povezljivost"
+      },
+      "lid_closed": {
+        "name": "Pokrov zaprt",
+        "state": {"on": "Zaprt", "off": "Odprt"}
       },
       "filter": {
         "name": "Filter potrebuje čiščenje"
