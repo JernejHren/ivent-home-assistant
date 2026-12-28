@@ -9,7 +9,8 @@ PLATFORMS: Final = [
     "switch", 
     "button", 
     "text", 
-    "binary_sensor"
+    "binary_sensor",
+    "update"
 ]
 
 # Konfiguracijske vrednosti
@@ -26,6 +27,8 @@ LOCAL_MODES: Final = (MODE_LOCAL, MODE_HYBRID)
 # Nastavitve (options)
 OPT_AUTO_REMOVE_STALE: Final = "auto_remove_stale"  # samodejno odstrani skupine/naprave, ki jih strežnik ne vrača več
 OPT_INFO_FALLBACK: Final = "info_fallback"  # hibrid: stanje iz oblaka, ko Master ni dosegljiv
+
+OPT_FIRMWARE_CHECK: Final = "firmware_check"  # preverjanje zadnjih verzij firmvera v oblaku
 
 # Rezervirana skupina "vse naprave" (Group_0 v dokumentaciji, id 1 v praksi).
 # Oblak ukazov nanjo ne razširi na ostale skupine, zato jih integracija
@@ -50,3 +53,6 @@ API_MODE_WORK_OFF = "IVentWorkOff"
 API_MODE_WORK_ON = "IVentOn"
 API_MODE_WORK_CUSTOM = "IVentCustom"
 API_MODE_DEFAULT_ON = "IVentRecuperation1" # Privzeto ob vklopu
+
+# status_esp bit set while the unit cover is pushed closed (no airflow).
+STATUS_LID_CLOSED = 256

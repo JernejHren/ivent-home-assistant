@@ -96,6 +96,10 @@ Naprave so v i-Vent sistemu razdeljene na "Skupine" (kjer je lahko združenih ve
 
 | Entiteta | Platforma | Ikona | Razred | Kategorija | Opis |
 |----------|-----------|-------|--------|------------|------|
+| **Smer pretoka zraka** | `sensor` | ↔️ | `enum` | Diagnostika | *Noter*, *Ven* ali *Ustavljeno*; izračunana iz stanja skupine. Med Dremežem in nočnim načinom *Ustavljeno*. Če trajanji nista sporočeni (samo oblačni način), veljata privzeti (65 s in 30 min). *Onemogočeno privzeto.* |
+| **Firmware** | `update` | ⬆️ | `firmware` | Diagnostika | Obvesti o novejšem stabilnem firmveru iste glavne verzije (2, 3 ali 4); ne namešča. Verzije bere iz i-Vent oblaka enkrat na dan. *V lokalnem načinu privzeto izklopljeno* (Nastavitve integracije). |
+| **IP naslov** | `sensor` | 🌐 | - | Diagnostika | IP naslov enote. *Samo lokalno/kombinirano.* |
+| **Pokrov zaprt** | `binary_sensor` | 🚪 | - | Diagnostika | *Zaprt*, ko je pokrov enote stisnjen; takrat smer pretoka kaže *Ustavljeno*. Ne šteje kot napaka. Sprememba se pozna ob naslednjem osveževanju (lokalno do 2 min, oblak do 1 min). |
 | **Signala (RSSI)** | `sensor` | 📶 | `signal_strength` | Diagnostika | Moč Wi-Fi signala naprave (v dBm). *Onemogočeno privzeto.* |
 | **Zadnja sprememba** | `sensor` | ⏱️ | `timestamp` | Diagnostika | Čas UTC zadnje spremembe delovnega načina. *Onemogočeno privzeto.* |
 | **Konec posebnega načina** | `sensor` | ⏳ | `timestamp` | Diagnostika | Kdaj preneha veljati trenutni Boost/Dremež. *Onemogočeno privzeto.* |

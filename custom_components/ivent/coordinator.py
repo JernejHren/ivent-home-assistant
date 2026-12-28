@@ -33,6 +33,7 @@ from .const import (
     CONF_LOCAL_MAC,
     DOMAIN,
     OPT_AUTO_REMOVE_STALE,
+    STATUS_LID_CLOSED,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -170,6 +171,15 @@ class IVentDeviceData:
     @property
     def status_esp(self) -> int:
         return self.raw.get("status_esp", 0)
+
+    @property
+    def ip(self) -> str | None:
+        """IP address of the unit; only the local protocol reports it."""
+        return self.raw.get("ip")
+
+    @property
+    def lid_closed(self) -> bool:
+        return bool(self.status_esp & STATUS_LID_CLOSED)
 
     @property
     def diagnostic_flags(self) -> int | None:

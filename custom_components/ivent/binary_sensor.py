@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import DOMAIN, STATUS_LID_CLOSED
 from .coordinator import IVentConfigEntry, IVentCoordinator, IVentDeviceData
 from .entity import IVentDeviceEntity
 
@@ -34,7 +34,8 @@ def _active_status_flags(device: IVentDeviceData) -> int:
         if device.diagnostic_flags is not None
         else device.status_esp
     )
-    return flags & ~CONNECTIVITY_STATUS_MASK
+    # A closed cover is a deliberate action, not a problem.
+    return flags & ~(CONNECTIVITY_STATUS_MASK | STATUS_LID_CLOSED)
 
 
 async def async_setup_entry(
@@ -68,6 +69,11 @@ async def async_setup_entry(
                     new_entities.append(
                         IVentDiagnosticSensor(coordinator, device, mask, config)
                     )
+
+            uid_lid = f"{device.mac_address}_lid_closed"
+            if uid_lid not in added_entities:
+                added_entities.add(uid_lid)
+                new_entities.append(IVentLidSensor(coordinator, device))
 
             # 3. Senzor povezljivosti
             uid_alive = f"{device.mac_address}_alive"
@@ -129,6 +135,22 @@ class IVentDiagnosticSensor(IVentDeviceEntity, BinarySensorEntity):
             return False
         flags = _active_status_flags(device)
         return bool(flags & self._mask)
+
+
+class IVentLidSensor(IVentDeviceEntity, BinarySensorEntity):
+    """On while the unit cover is pushed closed."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "lid_closed"
+
+    def __init__(self, coordinator: IVentCoordinator, device_data: IVentDeviceData) -> None:
+        super().__init__(coordinator, device_data)
+        self._attr_unique_id = f"{self._device_mac}_lid_closed"
+
+    @property
+    def is_on(self) -> bool | None:
+        device = self._device
+        return device.lid_closed if device else None
 
 
 class IVentAliveSensor(IVentDeviceEntity, BinarySensorEntity):

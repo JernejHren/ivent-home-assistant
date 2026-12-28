@@ -120,3 +120,34 @@ async def test_registered_binary_sensors_are_added_on_setup(
     problem_state = hass.states.get("binary_sensor.enota_1_device_state")
     assert problem_state is not None
     assert problem_state.state == "off"
+
+
+async def test_closed_cover_is_not_a_problem(hass: HomeAssistant, mock_config_entry, mock_api_client):
+    """Bit 256 turns the cover sensor on and leaves the problem sensor off."""
+    from .conftest import MOCK_INFO_DATA
+    import copy
+
+    data = copy.deepcopy(MOCK_INFO_DATA)
+    device = data["groups"][0]["devices"][0]
+    device["status_esp"] = 256
+    device["ip"] = "192.168.1.5"
+    mock_api_client.async_get_info.return_value = data
+
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    lid = registry.async_get_entity_id("binary_sensor", "ivent", "AA:BB:CC:DD:EE:FF_lid_closed")
+    assert hass.states.get(lid).state == "on"
+    assert hass.states.get("binary_sensor.enota_1_device_state").state == "off"
+    ip = registry.async_get_entity_id("sensor", "ivent", "AA:BB:CC:DD:EE:FF_ip_address")
+    assert hass.states.get(ip).state == "192.168.1.5"
+
+
+async def test_no_ip_sensor_without_ip(hass: HomeAssistant, mock_config_entry, mock_api_client):
+    """The cloud API has no IP address, so no entity is created."""
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", "ivent", "AA:BB:CC:DD:EE:FF_ip_address") is None

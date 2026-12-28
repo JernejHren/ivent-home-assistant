@@ -1,16 +1,19 @@
 """Podpora za i-Vent senzorje."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import SIGNAL_STRENGTH_DECIBELS_MILLIWATT, UnitOfTime
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.util import dt as dt_util
 
+from .airflow import DIRECTIONS, DIRECTION_STOPPED, airflow_direction
 from .const import CONF_MODE, DOMAIN, MODE_CLOUD, MODE_HYBRID, MODE_LOCAL
 from .coordinator import IVentConfigEntry, IVentCoordinator, IVentDeviceData, IVentGroupData
 from .entity import IVentGroupEntity, IVentDeviceEntity
@@ -68,10 +71,20 @@ async def async_setup_entry(
                     new_entities.append(IVentProfileDurationSensor(coordinator, group, profile_key))
 
         for device in coordinator.data.devices_by_mac.values():
+            uid_ip = f"{device.mac_address}_ip_address"
+            if device.ip and uid_ip not in added_entities:
+                added_entities.add(uid_ip)
+                new_entities.append(IVentIpAddressSensor(coordinator, device))
+
             uid = f"{device.mac_address}_rssi"
             if uid not in added_entities:
                 added_entities.add(uid)
                 new_entities.append(IVentRssiSensor(coordinator, device))
+
+            uid_direction = f"{device.mac_address}_airflow_direction"
+            if uid_direction not in added_entities:
+                added_entities.add(uid_direction)
+                new_entities.append(IVentAirflowDirectionSensor(coordinator, device))
 
         if new_entities:
             async_add_entities(new_entities)
@@ -135,6 +148,114 @@ class IVentRssiSensor(IVentDeviceEntity, SensorEntity):
     def native_value(self) -> int | None:
         device = self._device
         return device.rssi if device else None
+
+
+class IVentIpAddressSensor(IVentDeviceEntity, SensorEntity):
+    """IP address of a unit (local and combined mode).
+
+    unique_id: {mac_address}_ip_address
+    """
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "ip_address"
+
+    def __init__(self, coordinator: IVentCoordinator, device_data: IVentDeviceData) -> None:
+        super().__init__(coordinator, device_data)
+        self._attr_unique_id = f"{self._device_mac}_ip_address"
+
+    @property
+    def native_value(self) -> str | None:
+        device = self._device
+        return device.ip if device else None
+
+
+class IVentAirflowDirectionSensor(IVentDeviceEntity, SensorEntity):
+    """Current airflow direction of a unit, computed from its group state.
+
+    The direction alternates between two coordinator updates, so the entity
+    schedules its own state write for the next change.
+
+    unique_id: {mac_address}_airflow_direction
+    """
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = DIRECTIONS
+    _attr_translation_key = "airflow_direction"
+
+    def __init__(self, coordinator: IVentCoordinator, device_data: IVentDeviceData) -> None:
+        super().__init__(coordinator, device_data)
+        self._attr_unique_id = f"{self._device_mac}_airflow_direction"
+        self._cancel_timer: CALLBACK_TYPE | None = None
+
+    @property
+    def available(self) -> bool:
+        device = self._device
+        return super().available and device is not None and device.alive
+
+    def _compute(self) -> tuple[str | None, int | None]:
+        device = self._device
+        if device is None or self.coordinator.data is None:
+            return None, None
+        group = self.coordinator.data.groups_by_id.get(device.group_id)
+        if group is None:
+            return None, None
+        changed_at = group.work_mode_changed_at
+        if device.lid_closed:
+            return DIRECTION_STOPPED, None
+        return airflow_direction(
+            work_mode=group.work_mode,
+            special_mode=group.special_mode,
+            bypass_rotation=group.bypass_rotation,
+            changed_at=changed_at.timestamp() if changed_at else None,
+            profile=group.profile,
+            reverse_flow=device.reverse_flow,
+            now=dt_util.utcnow().timestamp(),
+            duration_in=group.remote.get("current_mode_duration_in"),
+            duration_out=group.remote.get("current_mode_duration_out"),
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        return self._compute()[0]
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._schedule_next_change()
+
+    async def async_will_remove_from_hass(self) -> None:
+        self._stop_timer()
+        await super().async_will_remove_from_hass()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        super()._handle_coordinator_update()
+        self._schedule_next_change()
+
+    @callback
+    def _stop_timer(self) -> None:
+        if self._cancel_timer is not None:
+            self._cancel_timer()
+            self._cancel_timer = None
+
+    @callback
+    def _schedule_next_change(self) -> None:
+        self._stop_timer()
+        remaining = self._compute()[1]
+        if remaining is None:
+            return
+        # Whole seconds: the formula changes on a second boundary.
+        when = dt_util.utcnow().replace(microsecond=0) + timedelta(seconds=remaining)
+        self._cancel_timer = async_track_point_in_utc_time(
+            self.hass, self._handle_timer, when
+        )
+
+    @callback
+    def _handle_timer(self, _now: datetime) -> None:
+        self._cancel_timer = None
+        self.async_write_ha_state()
+        self._schedule_next_change()
 
 
 # ---------------------------------------------------------------------------

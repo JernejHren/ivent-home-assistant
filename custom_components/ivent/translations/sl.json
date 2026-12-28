@@ -101,6 +101,8 @@
       "night2_duration": {
         "name": "Trajanje nočnega načina 2"
       },
+      "ip_address": {"name": "IP naslov"},
+      "airflow_direction": {"name": "Smer pretoka zraka", "state": {"inwards": "Noter", "outwards": "Ven", "stopped": "Ustavljeno"}},
       "connection_mode": {
         "name": "Način povezave",
         "state": {
@@ -116,6 +118,10 @@
       },
       "alive": {
         "name": "Povezljivost"
+      },
+      "lid_closed": {
+        "name": "Pokrov zaprt",
+        "state": {"on": "Zaprt", "off": "Odprt"}
       },
       "filter": {
         "name": "Filter potrebuje čiščenje"
@@ -184,10 +190,12 @@
         "title": "i-Vent nastavitve",
         "data": {
           "auto_remove_stale": "Samodejno odstrani skupine, naprave in urnike, ki jih strežnik ne vrača več",
+          "firmware_check": "Preverjaj nove verzije firmvera",
           "info_fallback": "Stanje iz oblaka, ko Master ni dosegljiv"
         },
         "data_description": {
           "auto_remove_stale": "Izklopljeno (privzeto): takšni elementi ostanejo kot nedosegljivi, izbrišete jih ročno na strani naprave. Vklopljeno: odstranijo se po 3 zaporednih osvežitvah brez njih; zbrišejo se tudi njihove entitete, zato skupina, ki se vrne, dobi nove entitete in izgubi preimenovanja, območja in prilagoditve.",
+          "firmware_check": "Entiteta za posodobitev na vsaki enoti; samo obvešča, ne namešča. Seznam verzij se enkrat na dan prebere iz i-Vent oblaka (brez ključa in ID-ja lokacije). V lokalnem načinu privzeto izklopljeno.",
           "info_fallback": "Samo kombinirani način. Ob izpadu lokalne povezave se stanje bere iz oblaka. Izklopljeno: entitete postanejo nedosegljive."
         }
       }

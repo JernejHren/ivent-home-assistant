@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-27
+
+### Added
+- **Airflow direction sensor per unit** (#22), diagnostic and disabled by default: *Inwards*, *Outwards* or *Stopped*. It is computed from the group state and the unit's reverse flow setting, so it needs no extra requests. It follows the calculation of the official app, except that it shows *stopped* during Snooze and Night modes. When the durations are not reported (cloud mode), the defaults are used (65 s recuperation, 30 min summer mode).
+- **Cover closed sensor per unit**: on while the unit cover is pushed closed. The airflow direction shows *stopped* then, and the general problem sensor no longer counts it.
+- **IP address sensor per unit** (local and combined mode).
+- **Firmware update entity per unit**, a notice only: nothing is installed. Like the official app, a unit is compared with the latest stable firmware of its own major version (2, 3 or 4). The list is read once a day from the i-Vent cloud, without key or location ID. On by default in cloud and combined mode, **off by default in local mode**; change it in the integration options.
+
 ## 0.3.3 — 2026-12-17
 
 ### Fixed

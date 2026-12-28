@@ -101,6 +101,8 @@
       "night2_duration": {
         "name": "Night mode 2 duration"
       },
+      "ip_address": {"name": "IP address"},
+      "airflow_direction": {"name": "Airflow direction", "state": {"inwards": "Inwards", "outwards": "Outwards", "stopped": "Stopped"}},
       "connection_mode": {
         "name": "Connection mode",
         "state": {
@@ -116,6 +118,10 @@
       },
       "alive": {
         "name": "Connectivity"
+      },
+      "lid_closed": {
+        "name": "Cover closed",
+        "state": {"on": "Closed", "off": "Open"}
       },
       "filter": {
         "name": "Filter needs cleaning"
@@ -184,10 +190,12 @@
         "title": "i-Vent options",
         "data": {
           "auto_remove_stale": "Automatically remove groups, devices and schedules the server no longer reports",
+          "firmware_check": "Check for new firmware",
           "info_fallback": "State from cloud when the Master is unreachable"
         },
         "data_description": {
           "auto_remove_stale": "Off (default): such items stay as unavailable and you delete them by hand on the device page. On: they are removed after 3 consecutive updates without them; their entities are deleted too, so a group that comes back gets new entities and loses renames, areas and customisations.",
+          "firmware_check": "An update entity per unit; it only informs and installs nothing. The version list is read once a day from the i-Vent cloud (no key or location ID is sent). Off by default in local mode.",
           "info_fallback": "Combined mode only. When the local connection drops, state is read from the cloud. Off: entities become unavailable."
         }
       }

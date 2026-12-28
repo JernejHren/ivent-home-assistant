@@ -63,6 +63,14 @@ MOCK_SCHEDULES_DATA = [
     }
 ]
 
+@pytest.fixture(autouse=True)
+def mock_firmware_latest():
+    """Never ask the real cloud for firmware versions."""
+    with patch("custom_components.ivent.firmware.async_fetch_latest",
+               new=AsyncMock(return_value={2: 204070000})) as fetch:
+        yield fetch
+
+
 @pytest.fixture
 def mock_api_client():
     """Mock the IVentApiClient."""

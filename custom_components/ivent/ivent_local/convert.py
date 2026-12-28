@@ -37,7 +37,7 @@ def decode_remote(raw: Optional[bytes]) -> Dict[str, Any]:
     """RemoteControlMessage -> cloud ``remote`` (manjkajoča polja = privzete vrednosti)."""
     f = parse_fields(raw) if raw else []
     changed = get(f, 7, 0)
-    return {
+    remote = {
         "special_mode": _name(c.SPECIAL_MODE, get(f, 1, 0)),
         "work_mode": _name(c.WORK_MODE, get(f, 2, 0)),
         "bypass_rotation": _name(c.BYPASS_ROTATION, get(f, 3, 1)),
@@ -46,6 +46,11 @@ def decode_remote(raw: Optional[bytes]) -> Dict[str, Any]:
         "special_mode_ends_at": get(f, 6, 0),
         "work_mode_changed_at": changed or None,
     }
+    # Set by the device; used to compute the airflow direction.
+    for key, number in (("current_mode_duration_in", 8), ("current_mode_duration_out", 9)):
+        if duration := get(f, number, 0):
+            remote[key] = duration
+    return remote
 
 
 def decode_profile(raw: Optional[bytes]) -> Dict[str, int]:
@@ -123,11 +128,21 @@ def build_info(groups: List[Dict[str, Any]], devices: List[Dict[str, Any]],
             "led_work_mode": full.get("led_work_mode", "LedOffMode"),
             "buzzer_work_mode": full.get("buzzer_work_mode", "BuzzerOffMode"),
             "enable_schedule": full.get("enable_schedule", False),
-            "remote": g["remote"],
+            # As in the official app, the group's own durations win over
+            # the ones in ``remote``.
+            "remote": {
+                **g["remote"],
+                **{key: g[key] for key in ("current_mode_duration_in",
+                                           "current_mode_duration_out") if g.get(key)},
+            },
             "profile": g.get("profile") or full.get("profile", {}),
             "devices": [
-                {k: d[k] for k in ("mac_address", "device_name", "rssi", "firmware_version",
-                                   "alive", "status_esp", "reverse_flow")}
+                {
+                    **{k: d[k] for k in ("mac_address", "device_name", "rssi", "firmware_version",
+                                         "alive", "status_esp", "reverse_flow")},
+                    # Local only; the cloud API has no IP address.
+                    **({"ip": d["ip"]} if d.get("ip") not in (None, "", "0.0.0.0") else {}),
+                }
                 for d in devices if d["group_id"] == g["id"]
             ],
         })
