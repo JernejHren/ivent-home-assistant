@@ -244,3 +244,22 @@ async def test_ventilation_mode_change_while_on_syncs_work_mode(
     assert remote["remote_control_work_mode"] == "Normal"
     assert remote["remote_control_speed"] == 2
 
+
+
+@pytest.mark.parametrize(("key", "option", "payload"), [
+    ("led_mode", "errors_only", {"led_mode": "LedOffWithErrMode"}),
+    ("buzzer_mode", "on_without_errors", {"buzzer_mode": "BuzzerOnMuteErrMode"}),
+])
+async def test_group_setting_selects(
+    hass, mock_config_entry, mock_api_client, key, option, payload,
+):
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "select", "ivent", f"{mock_config_entry.entry_id}_1_{key}")
+    assert hass.states.get(entity_id).state == "on"  # mock: LedOnMode / BuzzerOnMode
+
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": entity_id, "option": option}, blocking=True)
+    mock_api_client.async_modify_group.assert_called_once_with(1, payload)
+    assert hass.states.get(entity_id).state == option

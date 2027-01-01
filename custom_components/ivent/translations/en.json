@@ -176,6 +176,8 @@
       }
     },
     "select": {
+      "led_mode": {"name": "LED mode", "state": {"off": "Off", "on": "On", "errors_only": "Errors only"}},
+      "buzzer_mode": {"name": "Warning sound", "state": {"off": "Off", "on": "On", "errors_only": "Errors only", "on_without_errors": "On, errors muted"}},
       "ventilation_mode": {
         "name": "Ventilation mode"
       },

@@ -12,6 +12,8 @@
       }
     },
     "select": {
+      "led_mode": {"default": "mdi:led-on", "state": {"off": "mdi:led-off", "errors_only": "mdi:led-variant-outline"}},
+      "buzzer_mode": {"default": "mdi:volume-high", "state": {"off": "mdi:volume-off", "errors_only": "mdi:bell-alert"}},
       "speed": {
         "default": "mdi:fan-speed-2"
       },

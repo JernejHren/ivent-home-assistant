@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **LED mode and warning sound selects per group**, with all modes the official app offers (*off*, *on*, *errors only*, and for the sound also *on, errors muted*). The LED and buzzer switches stay, so existing automations keep working.
 - **Unit readings** (local and combined mode), diagnostic and disabled by default: *Fan power* (%), *Fan speed* (rpm) and *Working time*. Each unit is asked once a minute, and only when at least one of its sensors is enabled. A stopped unit keeps reporting its last rpm, so 0 is shown then.
 
 ## 0.4.0 — 2026-12-27

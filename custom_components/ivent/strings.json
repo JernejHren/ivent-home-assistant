@@ -176,6 +176,8 @@
       }
     },
     "select": {
+      "led_mode": {"name": "Način LED", "state": {"off": "Izklop", "on": "Vklop", "errors_only": "Samo napake"}},
+      "buzzer_mode": {"name": "Zvočno opozorilo", "state": {"off": "Izklop", "on": "Vklop", "errors_only": "Samo napake", "on_without_errors": "Vklop brez napak"}},
       "ventilation_mode": {
         "name": "Način delovanja"
       },

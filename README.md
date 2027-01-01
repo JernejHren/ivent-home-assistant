@@ -87,6 +87,8 @@ Naprave so v i-Vent sistemu razdeljene na "Skupine" (kjer je lahko združenih ve
 | **Ime skupine** | `text` | 📝 | - | Nastavitve | Omogoča hitro preimenovanje skupine preko UI. |
 | **Izbriši skupino** | `button` | 🗑️ | - | Nastavitve | Sproži brisanje te logične skupine iz računa. |
 | **LED lučke** | `switch` | 💡 | - | Nastavitve | Vklopi/izklopi statusne LED indikatorje. |
+| **Način LED** | `select` | 💡 | - | Nastavitve | *Izklop*, *Vklop* ali *Samo napake*. |
+| **Zvočno opozorilo** | `select` | 🔔 | - | Nastavitve | *Izklop*, *Vklop*, *Samo napake* ali *Vklop brez napak*. |
 | **Zvočni signali (Buzzer)** | `switch` | 🔊 | - | Nastavitve | Vklopi/izklopi piske ob spremembah naprave. |
 | **Nočni način 1 & 2** | `switch` | 🌙 | - | - | Aktivacija tihih in varčnih programov. |
 | **Dremež (Snooze)** | `switch` | ⏳ | - | - | Začasno pavziranje prezračevanja. |
