@@ -63,6 +63,9 @@
       "lid_closed": {"default": "mdi:valve-open", "state": {"on": "mdi:valve-closed"}}
     },
     "sensor": {
+      "fan_power": {"default": "mdi:fan"},
+      "rpm": {"default": "mdi:rotate-right"},
+      "work_time": {"default": "mdi:timer-outline"},
       "ip_address": {"default": "mdi:ip-network"},
       "airflow_direction": {"default": "mdi:swap-horizontal", "state": {"inwards": "mdi:home-import-outline", "outwards": "mdi:home-export-outline", "stopped": "mdi:fan-off"}},
       "connection_mode": {

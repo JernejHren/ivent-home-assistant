@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Unit readings** (local and combined mode), diagnostic and disabled by default: *Fan power* (%), *Fan speed* (rpm) and *Working time*. Each unit is asked once a minute, and only when at least one of its sensors is enabled. A stopped unit keeps reporting its last rpm, so 0 is shown then.
+
 ## 0.4.0 — 2026-12-27
 
 ### Added

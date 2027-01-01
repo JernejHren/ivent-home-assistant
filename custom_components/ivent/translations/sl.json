@@ -101,6 +101,9 @@
       "night2_duration": {
         "name": "Trajanje nočnega načina 2"
       },
+      "fan_power": {"name": "Moč ventilatorja"},
+      "rpm": {"name": "Obrati ventilatorja"},
+      "work_time": {"name": "Čas delovanja"},
       "ip_address": {"name": "IP naslov"},
       "airflow_direction": {"name": "Smer pretoka zraka", "state": {"inwards": "Noter", "outwards": "Ven", "stopped": "Ustavljeno"}},
       "connection_mode": {

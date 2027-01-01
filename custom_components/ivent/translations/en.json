@@ -101,6 +101,9 @@
       "night2_duration": {
         "name": "Night mode 2 duration"
       },
+      "fan_power": {"name": "Fan power"},
+      "rpm": {"name": "Fan speed"},
+      "work_time": {"name": "Working time"},
       "ip_address": {"name": "IP address"},
       "airflow_direction": {"name": "Airflow direction", "state": {"inwards": "Inwards", "outwards": "Outwards", "stopped": "Stopped"}},
       "connection_mode": {

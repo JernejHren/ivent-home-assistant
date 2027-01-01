@@ -134,6 +134,23 @@ class IVentLocalClient:
                 details[g["id"]] = await self.async_read_group(g["id"])
         return cv.build_info(groups, devices, details)
 
+    async def async_read_sensor(self, device_mac: str) -> Dict[str, int]:
+        """ReadSensorData neposredno z naprave (Master posredovanje ni potrebno)."""
+        device = self._devices.get(device_mac)
+        if device is None:
+            await self.async_get_devices()
+            device = self._devices.get(device_mac)
+        if device is None:
+            raise IVentLocalProtocolError(f"neznana naprava {device_mac}")
+        packet = await self._call(
+            device["ip"], cv.mac_from_str(device_mac),
+            lambda h, m: p.build_simple(h, m, c.T_READ_SENSOR_DATA, c.F_SENSOR[0]),
+            c.T_READ_SENSOR_DATA | c.RESPONSE_FLAG)
+        res = get(packet.body, c.F_SENSOR[1])
+        if res is None:
+            raise IVentLocalProtocolError(f"v odgovoru ni polja {c.F_SENSOR[1]}")
+        return cv.decode_sensor_data(res)
+
     # -- pisanje --------------------------------------------------------------
     async def async_modify_group(self, group_id: int, payload: Dict[str, Any]) -> None:
         """Enako kot cloud ``modify_group``; ``remote_work_mode`` je read-modify-write."""
