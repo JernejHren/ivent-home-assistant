@@ -131,12 +131,6 @@
       }
     },
     "switch": {
-      "led": {
-        "name": "LED lights"
-      },
-      "buzzer": {
-        "name": "Buzzer"
-      },
       "night1": {
         "name": "Night mode 1"
       },

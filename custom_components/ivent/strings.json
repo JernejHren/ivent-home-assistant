@@ -131,12 +131,6 @@
       }
     },
     "switch": {
-      "led": {
-        "name": "LED indikatorji"
-      },
-      "buzzer": {
-        "name": "Zvočni signali"
-      },
       "night1": {
         "name": "Nočni način 1"
       },

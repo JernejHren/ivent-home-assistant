@@ -86,8 +86,9 @@ async def test_boost_on_all_group_fans_out(hass: HomeAssistant, mock_config_entr
 
 async def test_led_on_all_group_fans_out(hass: HomeAssistant, mock_config_entry, three_groups):
     await _setup(hass, mock_config_entry)
-    ent = _entity_id(hass, mock_config_entry, 1, "led", "switch")
-    await hass.services.async_call("switch", "turn_on", {"entity_id": ent}, blocking=True)
+    ent = _entity_id(hass, mock_config_entry, 1, "led_mode", "select")
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": ent, "option": "on"}, blocking=True)
     calls = _calls(three_groups)
     assert calls[2] == {"led_mode": "LedOnMode"}
     assert calls[3] == {"led_mode": "LedOnMode"}
@@ -143,16 +144,18 @@ async def test_partial_failure_raises_but_other_group_written(
 
     three_groups.async_modify_group.side_effect = _side
     await _setup(hass, mock_config_entry)
-    ent = _entity_id(hass, mock_config_entry, 1, "led", "switch")
+    ent = _entity_id(hass, mock_config_entry, 1, "led_mode", "select")
     with pytest.raises((IVentApiClientError, HomeAssistantError)):
-        await hass.services.async_call("switch", "turn_on", {"entity_id": ent}, blocking=True)
+        await hass.services.async_call(
+        "select", "select_option", {"entity_id": ent, "option": "on"}, blocking=True)
     assert 2 in _calls(three_groups)
 
 
 async def test_real_group_does_not_fan_out(hass: HomeAssistant, mock_config_entry, three_groups):
     await _setup(hass, mock_config_entry)
-    ent = _entity_id(hass, mock_config_entry, 2, "led", "switch")
-    await hass.services.async_call("switch", "turn_on", {"entity_id": ent}, blocking=True)
+    ent = _entity_id(hass, mock_config_entry, 2, "led_mode", "select")
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": ent, "option": "on"}, blocking=True)
     assert set(_calls(three_groups)) == {2}
 
 
@@ -162,8 +165,9 @@ async def test_group1_with_devices_is_a_normal_group(
     """Če je v skupini 1 edina skupina (kot v osnovnih testih), ni razširitve."""
     mock_api_client.async_get_info.return_value = copy.deepcopy(MOCK_INFO_DATA)
     await _setup(hass, mock_config_entry)
-    ent = _entity_id(hass, mock_config_entry, 1, "led", "switch")
-    await hass.services.async_call("switch", "turn_off", {"entity_id": ent}, blocking=True)
+    ent = _entity_id(hass, mock_config_entry, 1, "led_mode", "select")
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": ent, "option": "off"}, blocking=True)
     assert mock_api_client.async_modify_group.call_count == 1
     mock_api_client.async_modify_group.assert_called_with(1, {"led_mode": "LedOffMode"})
 

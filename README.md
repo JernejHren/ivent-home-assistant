@@ -86,10 +86,8 @@ Naprave so v i-Vent sistemu razdeljene na "Skupine" (kjer je lahko združenih ve
 | **Hitrost ventilatorja** | `select` | 💨 | - | Nastavitve | Explicitna kontrola stopnje hitrosti 1 do 3. |
 | **Ime skupine** | `text` | 📝 | - | Nastavitve | Omogoča hitro preimenovanje skupine preko UI. |
 | **Izbriši skupino** | `button` | 🗑️ | - | Nastavitve | Sproži brisanje te logične skupine iz računa. |
-| **LED lučke** | `switch` | 💡 | - | Nastavitve | Vklopi/izklopi statusne LED indikatorje. |
 | **Način LED** | `select` | 💡 | - | Nastavitve | *Izklop*, *Vklop* ali *Samo napake*. |
 | **Zvočno opozorilo** | `select` | 🔔 | - | Nastavitve | *Izklop*, *Vklop*, *Samo napake* ali *Vklop brez napak*. |
-| **Zvočni signali (Buzzer)** | `switch` | 🔊 | - | Nastavitve | Vklopi/izklopi piske ob spremembah naprave. |
 | **Nočni način 1 & 2** | `switch` | 🌙 | - | - | Aktivacija tihih in varčnih programov. |
 | **Dremež (Snooze)** | `switch` | ⏳ | - | - | Začasno pavziranje prezračevanja. |
 | **Boost** | `switch` | 🚀 | - | - | Maksimalna moč prezračevanja za hitro izmenjavo zraka. |
@@ -174,11 +172,13 @@ action:
   - service: switch.turn_on
     target:
       entity_id: switch.dnevna_soba_night_mode_1
-  - service: switch.turn_off
+  - service: select.select_option
     target:
-      entity_id: 
-        - switch.dnevna_soba_led_lights
-        - switch.dnevna_soba_buzzer
+      entity_id:
+        - select.dnevna_soba_led_mode
+        - select.dnevna_soba_warning_sound
+    data:
+      option: "off"
 ```
 
 ---

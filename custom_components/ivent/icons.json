@@ -22,18 +22,6 @@
       }
     },
     "switch": {
-      "led": {
-        "default": "mdi:led-on",
-        "state": {
-          "off": "mdi:led-off"
-        }
-      },
-      "buzzer": {
-        "default": "mdi:volume-high",
-        "state": {
-          "off": "mdi:volume-off"
-        }
-      },
       "night1": {
         "default": "mdi:weather-night"
       },

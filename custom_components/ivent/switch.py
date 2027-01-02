@@ -1,12 +1,13 @@
 """Podpora za i-Vent stikala."""
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
-from homeassistant.const import EntityCategory
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
@@ -24,6 +25,15 @@ from .api import IVentScheduleItem
 PARALLEL_UPDATES = 1
 
 
+def _remove_replaced_switches(hass: HomeAssistant, entry_id: str) -> None:
+    """The LED and buzzer switches were replaced by selects in 0.5.0."""
+    registry = er.async_get(hass)
+    old = re.compile(rf"{re.escape(entry_id)}_\d+_(led|buzzer)")
+    for entity in er.async_entries_for_config_entry(registry, entry_id):
+        if entity.domain == "switch" and old.fullmatch(entity.unique_id):
+            registry.async_remove(entity.entity_id)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: IVentConfigEntry,
@@ -33,6 +43,8 @@ async def async_setup_entry(
     coordinator: IVentCoordinator = entry.runtime_data.coordinator
 
     added_entities: set[str] = set()
+
+    _remove_replaced_switches(hass, entry.entry_id)
 
     def _add_new_entities() -> None:
         if coordinator.data is None:
@@ -51,16 +63,6 @@ async def async_setup_entry(
 
         # Skupine
         for group in coordinator.data.groups_by_id.values():
-            uid_led = f"{entry_id}_{group.id}_led"
-            if uid_led not in added_entities:
-                added_entities.add(uid_led)
-                new_entities.append(IVentLedSwitch(coordinator, group))
-                
-            uid_buzzer = f"{entry_id}_{group.id}_buzzer"
-            if uid_buzzer not in added_entities:
-                added_entities.add(uid_buzzer)
-                new_entities.append(IVentBuzzerSwitch(coordinator, group))
-
             for api_mode in ("night1", "night2", "snooze", "boost"):
                 uid_special = f"{entry_id}_{group.id}_{api_mode}"
                 if uid_special not in added_entities:
@@ -114,52 +116,6 @@ class IVentSpecialModeSwitch(IVentGroupEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         payload = self._prepare_payload({"special_mode": API_MODE_SPECIAL_OFF})
         await self._async_handle_write("is_on", False, self.async_update_group(payload))
-
-
-class IVentLedSwitch(IVentGroupEntity, SwitchEntity):
-    """Stikalo za LED osvetlitev skupine."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-
-    def __init__(self, coordinator: IVentCoordinator, group_data: IVentGroupData) -> None:
-        super().__init__(coordinator, group_data)
-        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{self._group_id}_led"
-        self._attr_translation_key = "led"
-
-    @property
-    def is_on(self) -> bool:
-        group = self._group
-        actual = group is not None and group.led_work_mode != "LedOffMode"
-        return self._get_optimistic_attr("is_on", actual)  # type: ignore[no-any-return]
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._async_handle_write("is_on", True, self.async_update_group({"led_mode": "LedOnMode"}))
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._async_handle_write("is_on", False, self.async_update_group({"led_mode": "LedOffMode"}))
-
-
-class IVentBuzzerSwitch(IVentGroupEntity, SwitchEntity):
-    """Stikalo za zvočni signal skupine."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-
-    def __init__(self, coordinator: IVentCoordinator, group_data: IVentGroupData) -> None:
-        super().__init__(coordinator, group_data)
-        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{self._group_id}_buzzer"
-        self._attr_translation_key = "buzzer"
-
-    @property
-    def is_on(self) -> bool:
-        group = self._group
-        actual = group is not None and group.buzzer_work_mode not in ("BuzzerOffMode", "BuzzerOffWithErrMode")
-        return self._get_optimistic_attr("is_on", actual)  # type: ignore[no-any-return]
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._async_handle_write("is_on", True, self.async_update_group({"buzzer_mode": "BuzzerOnMode"}))
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._async_handle_write("is_on", False, self.async_update_group({"buzzer_mode": "BuzzerOffMode"}))
 
 
 # ---------------------------------------------------------------------------

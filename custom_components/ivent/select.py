@@ -169,7 +169,7 @@ class IVentSpeedSelect(IVentGroupEntity, SelectEntity):
 
 
 class IVentGroupSettingSelect(IVentGroupEntity, SelectEntity):
-    """All modes of the group LED or warning sound; the switches only know on/off.
+    """All modes of the group LED or warning sound.
 
     unique_id: {entry_id}_{group_id}_{key}
     """
