@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2027-01-02
 
 ### Breaking changes
 - **The LED and buzzer switches are removed** and replaced by the *LED mode* and *Warning sound* selects. Automations, scripts and dashboards that use the old switches must be changed: call `select.select_option` with the option `off` or `on` instead of `switch.turn_off` / `switch.turn_on`. The old entities are removed from Home Assistant on update.
