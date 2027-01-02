@@ -101,6 +101,9 @@
       "night2_duration": {
         "name": "Trajanje nočnega načina 2"
       },
+      "fan_power": {"name": "Moč ventilatorja"},
+      "rpm": {"name": "Obrati ventilatorja"},
+      "work_time": {"name": "Čas delovanja"},
       "ip_address": {"name": "IP naslov"},
       "airflow_direction": {"name": "Smer pretoka zraka", "state": {"inwards": "Noter", "outwards": "Ven", "stopped": "Ustavljeno"}},
       "connection_mode": {
@@ -128,12 +131,6 @@
       }
     },
     "switch": {
-      "led": {
-        "name": "LED indikatorji"
-      },
-      "buzzer": {
-        "name": "Zvočni signali"
-      },
       "night1": {
         "name": "Nočni način 1"
       },
@@ -173,6 +170,8 @@
       }
     },
     "select": {
+      "led_mode": {"name": "Način LED", "state": {"off": "Izklop", "on": "Vklop", "errors_only": "Samo napake"}},
+      "buzzer_mode": {"name": "Zvočno opozorilo", "state": {"off": "Izklop", "on": "Vklop", "errors_only": "Samo napake", "on_without_errors": "Vklop brez napak"}},
       "ventilation_mode": {
         "name": "Način delovanja"
       },

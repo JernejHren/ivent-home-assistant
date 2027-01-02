@@ -53,6 +53,17 @@ def decode_remote(raw: Optional[bytes]) -> Dict[str, Any]:
     return remote
 
 
+def decode_sensor_data(raw: bytes) -> Dict[str, int]:
+    """ReadSensorData -> fan power (percent), fan speed (rpm) and working time (s).
+
+    The power is signed on the wire (+ inwards, - outwards). A stopped unit keeps
+    reporting the last rpm, so rpm is 0 whenever the power is 0.
+    """
+    f = parse_fields(raw)
+    power = abs(to_signed64(get(f, 6, 0)))
+    return {"fan_power": power, "rpm": get(f, 7, 0) if power else 0, "work_time": get(f, 22, 0)}
+
+
 def decode_profile(raw: Optional[bytes]) -> Dict[str, int]:
     f = parse_fields(raw) if raw else []
     return {name: get(f, i, 0) for i, name in enumerate(c.GROUP_PROFILE_FIELDS, 1)}

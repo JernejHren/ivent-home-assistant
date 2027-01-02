@@ -12,6 +12,8 @@
       }
     },
     "select": {
+      "led_mode": {"default": "mdi:led-on", "state": {"off": "mdi:led-off", "errors_only": "mdi:led-variant-outline"}},
+      "buzzer_mode": {"default": "mdi:volume-high", "state": {"off": "mdi:volume-off", "errors_only": "mdi:bell-alert"}},
       "speed": {
         "default": "mdi:fan-speed-2"
       },
@@ -20,18 +22,6 @@
       }
     },
     "switch": {
-      "led": {
-        "default": "mdi:led-on",
-        "state": {
-          "off": "mdi:led-off"
-        }
-      },
-      "buzzer": {
-        "default": "mdi:volume-high",
-        "state": {
-          "off": "mdi:volume-off"
-        }
-      },
       "night1": {
         "default": "mdi:weather-night"
       },
@@ -63,6 +53,9 @@
       "lid_closed": {"default": "mdi:valve-open", "state": {"on": "mdi:valve-closed"}}
     },
     "sensor": {
+      "fan_power": {"default": "mdi:fan"},
+      "rpm": {"default": "mdi:rotate-right"},
+      "work_time": {"default": "mdi:timer-outline"},
       "ip_address": {"default": "mdi:ip-network"},
       "airflow_direction": {"default": "mdi:swap-horizontal", "state": {"inwards": "mdi:home-import-outline", "outwards": "mdi:home-export-outline", "stopped": "mdi:fan-off"}},
       "connection_mode": {

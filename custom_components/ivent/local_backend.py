@@ -116,6 +116,10 @@ class IVentLocalBackend:
         with _mapped():
             await self._client.async_modify_device(device_mac, payload)
 
+    async def async_read_sensor(self, device_mac: str) -> Dict[str, int]:
+        with _mapped():
+            return await self._client.async_read_sensor(device_mac)
+
     async def async_beacon(self, device_mac: str) -> None:
         with _mapped():
             await self._client.async_beacon(device_mac)
@@ -162,6 +166,9 @@ class IVentHybridBackend:
     def start_push(self, on_remote: Optional[RemotePushCallback] = None,
                    on_master: Optional[MasterPushCallback] = None) -> Callable[[], None]:
         return self._local.start_push(on_remote, on_master)
+
+    async def async_read_sensor(self, device_mac: str) -> Dict[str, int]:
+        return await self._local.async_read_sensor(device_mac)
 
     async def async_beacon(self, device_mac: str) -> None:
         await self._local.async_beacon(device_mac)

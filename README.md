@@ -86,8 +86,8 @@ Naprave so v i-Vent sistemu razdeljene na "Skupine" (kjer je lahko združenih ve
 | **Hitrost ventilatorja** | `select` | 💨 | - | Nastavitve | Explicitna kontrola stopnje hitrosti 1 do 3. |
 | **Ime skupine** | `text` | 📝 | - | Nastavitve | Omogoča hitro preimenovanje skupine preko UI. |
 | **Izbriši skupino** | `button` | 🗑️ | - | Nastavitve | Sproži brisanje te logične skupine iz računa. |
-| **LED lučke** | `switch` | 💡 | - | Nastavitve | Vklopi/izklopi statusne LED indikatorje. |
-| **Zvočni signali (Buzzer)** | `switch` | 🔊 | - | Nastavitve | Vklopi/izklopi piske ob spremembah naprave. |
+| **Način LED** | `select` | 💡 | - | Nastavitve | *Izklop*, *Vklop* ali *Samo napake*. |
+| **Zvočno opozorilo** | `select` | 🔔 | - | Nastavitve | *Izklop*, *Vklop*, *Samo napake* ali *Vklop brez napak*. |
 | **Nočni način 1 & 2** | `switch` | 🌙 | - | - | Aktivacija tihih in varčnih programov. |
 | **Dremež (Snooze)** | `switch` | ⏳ | - | - | Začasno pavziranje prezračevanja. |
 | **Boost** | `switch` | 🚀 | - | - | Maksimalna moč prezračevanja za hitro izmenjavo zraka. |
@@ -98,6 +98,9 @@ Naprave so v i-Vent sistemu razdeljene na "Skupine" (kjer je lahko združenih ve
 |----------|-----------|-------|--------|------------|------|
 | **Smer pretoka zraka** | `sensor` | ↔️ | `enum` | Diagnostika | *Noter*, *Ven* ali *Ustavljeno*; izračunana iz stanja skupine. Med Dremežem in nočnim načinom *Ustavljeno*. Če trajanji nista sporočeni (samo oblačni način), veljata privzeti (65 s in 30 min). *Onemogočeno privzeto.* |
 | **Firmware** | `update` | ⬆️ | `firmware` | Diagnostika | Obvesti o novejšem stabilnem firmveru iste glavne verzije (2, 3 ali 4); ne namešča. Verzije bere iz i-Vent oblaka enkrat na dan. *V lokalnem načinu privzeto izklopljeno* (Nastavitve integracije). |
+| **Moč ventilatorja** | `sensor` | 🌀 | - | Diagnostika | Trenutna moč v %, prebrana z enote. *Samo lokalno/kombinirano, privzeto onemogočeno.* |
+| **Obrati ventilatorja** | `sensor` | 🔁 | - | Diagnostika | Obrati (rpm); 0, ko ventilator stoji. *Samo lokalno/kombinirano, privzeto onemogočeno.* |
+| **Čas delovanja** | `sensor` | ⏲️ | `duration` | Diagnostika | Skupni čas delovanja enote (h). *Samo lokalno/kombinirano, privzeto onemogočeno.* |
 | **IP naslov** | `sensor` | 🌐 | - | Diagnostika | IP naslov enote. *Samo lokalno/kombinirano.* |
 | **Pokrov zaprt** | `binary_sensor` | 🚪 | - | Diagnostika | *Zaprt*, ko je pokrov enote stisnjen; takrat smer pretoka kaže *Ustavljeno*. Ne šteje kot napaka. Sprememba se pozna ob naslednjem osveževanju (lokalno do 2 min, oblak do 1 min). |
 | **Signala (RSSI)** | `sensor` | 📶 | `signal_strength` | Diagnostika | Moč Wi-Fi signala naprave (v dBm). *Onemogočeno privzeto.* |
@@ -169,11 +172,13 @@ action:
   - service: switch.turn_on
     target:
       entity_id: switch.dnevna_soba_night_mode_1
-  - service: switch.turn_off
+  - service: select.select_option
     target:
-      entity_id: 
-        - switch.dnevna_soba_led_lights
-        - switch.dnevna_soba_buzzer
+      entity_id:
+        - select.dnevna_soba_led_mode
+        - select.dnevna_soba_warning_sound
+    data:
+      option: "off"
 ```
 
 ---

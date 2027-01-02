@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — 2027-01-02
+
+### Breaking changes
+- **The LED and buzzer switches are removed** and replaced by the *LED mode* and *Warning sound* selects. Automations, scripts and dashboards that use the old switches must be changed: call `select.select_option` with the option `off` or `on` instead of `switch.turn_off` / `switch.turn_on`. The old entities are removed from Home Assistant on update.
+
+### Added
+- **LED mode and warning sound selects per group**, with all modes the official app offers (*off*, *on*, *errors only*, and for the sound also *on, errors muted*).
+- **Unit readings** (local and combined mode), diagnostic and disabled by default: *Fan power* (%), *Fan speed* (rpm) and *Working time*. Each unit is asked once a minute, and only when at least one of its sensors is enabled. A stopped unit keeps reporting its last rpm, so 0 is shown then.
+
 ## 0.4.0 — 2026-12-27
 
 ### Added

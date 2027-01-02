@@ -56,6 +56,8 @@ class FakeLocation(asyncio.DatagramProtocol):
         self.network_hash = 2434161996280914071
         self.requests = []          # (msg_type, forward, destination, addr)
         self.beacons = []
+        self.sensor_reads = []
+        self.fan_power = -69
         self.filter_cleaned = []
         self.drop_next = 0          # koliko naslednjih paketov ignorirati (izguba UDP)
         self.force_error = None     # ErrorCode za naslednji write
@@ -144,6 +146,12 @@ class FakeLocation(asyncio.DatagramProtocol):
              (6, 0, c.BUZZER_MODE_NUM[g["buzzer_work_mode"]]), (7, 2, enc_profile(g["profile"])),
              (9, 5, gid), (11, 0, g["current_mode_duration_in"]), (12, 0, g["current_mode_duration_out"])]
         self._reply(addr, pk.message_id, 275 | c.RESPONSE_FLAG, c.F_READ_GROUP[1], wire.enc_fields(f))
+
+    def _h_258(self, pk, addr):
+        self.sensor_reads.append(cv.mac_to_str(wire.get(pk.body, 5)))
+        power = self.fan_power & 0xFFFFFFFFFFFFFFFF
+        payload = wire.enc_fields([(6, 0, power), (7, 0, 512), (22, 0, 131517763)])
+        self._reply(addr, pk.message_id, 258 | c.RESPONSE_FLAG, c.F_SENSOR[1], payload)
 
     # --- pisanje -----------------------------------------------------------
     @staticmethod

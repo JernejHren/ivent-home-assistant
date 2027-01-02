@@ -22,6 +22,15 @@ HA_TO_API_MODE_MAP = {v: k for k, v in API_TO_HA_MODE_MAP.items()}
 SPEED_MAP = {"Stopnja 1": 1, "Stopnja 2": 2, "Stopnja 3": 3}
 SPEED_MAP_REV = {v: k for k, v in SPEED_MAP.items()}
 
+# --- LED and warning sound: option -> API value (the debug modes are hidden, as in the app) ---
+LED_MODES = {"off": "LedOffMode", "on": "LedOnMode", "errors_only": "LedOffWithErrMode"}
+BUZZER_MODES = {
+    "off": "BuzzerOffMode",
+    "on": "BuzzerOnMode",
+    "errors_only": "BuzzerOffWithErrMode",
+    "on_without_errors": "BuzzerOnMuteErrMode",
+}
+
 PARALLEL_UPDATES = 1
 
 
@@ -53,6 +62,18 @@ async def async_setup_entry(
             if uid_speed not in added_entities:
                 added_entities.add(uid_speed)
                 new_entities.append(IVentSpeedSelect(coordinator, group))
+
+            uid_led = f"{entry_id}_{group.id}_led_mode"
+            if uid_led not in added_entities:
+                added_entities.add(uid_led)
+                new_entities.append(IVentGroupSettingSelect(
+                    coordinator, group, "led_mode", "led_work_mode", LED_MODES))
+
+            uid_buzzer = f"{entry_id}_{group.id}_buzzer_mode"
+            if uid_buzzer not in added_entities:
+                added_entities.add(uid_buzzer)
+                new_entities.append(IVentGroupSettingSelect(
+                    coordinator, group, "buzzer_mode", "buzzer_work_mode", BUZZER_MODES))
 
         for device in coordinator.data.devices_by_mac.values():
             uid_move = f"{device.mac_address}_move_to_group"
@@ -145,6 +166,46 @@ class IVentSpeedSelect(IVentGroupEntity, SelectEntity):
             keep_off=True,
         )
         await self._async_handle_write("current_option", option, self.async_update_group(payload))
+
+
+class IVentGroupSettingSelect(IVentGroupEntity, SelectEntity):
+    """All modes of the group LED or warning sound.
+
+    unique_id: {entry_id}_{group_id}_{key}
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(
+        self,
+        coordinator: IVentCoordinator,
+        group_data: IVentGroupData,
+        key: str,
+        attribute: str,
+        modes: dict[str, str],
+    ) -> None:
+        super().__init__(coordinator, group_data)
+        self._key = key
+        self._attribute = attribute
+        self._modes = modes
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{self._group_id}_{key}"
+        self._attr_translation_key = key
+        self._attr_options = list(modes)
+
+    @property
+    def current_option(self) -> str | None:
+        group = self._group
+        value = getattr(group, self._attribute) if group else None
+        actual = next((option for option, api in self._modes.items() if api == value), None)
+        return self._get_optimistic_attr("current_option", actual)  # type: ignore[no-any-return]
+
+    async def async_select_option(self, option: str) -> None:
+        if option not in self._modes:
+            return
+        await self._async_handle_write(
+            "current_option", option,
+            self.async_update_group({self._key: self._modes[option]}),
+        )
 
 
 # ---------------------------------------------------------------------------

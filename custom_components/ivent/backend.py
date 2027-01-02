@@ -88,6 +88,15 @@ class IVentActionBackend(Protocol):
 
 
 @runtime_checkable
+class IVentSensorBackend(Protocol):
+    """Readings asked from a single unit (local modes only)."""
+
+    async def async_read_sensor(self, device_mac: str) -> Dict[str, int]:
+        """``fan_power``, ``rpm`` and ``work_time`` of one unit."""
+        ...
+
+
+@runtime_checkable
 class IVentMasterBackend(Protocol):
     """Backend, ki lahko preklopi na drugega Location Masterja."""
 

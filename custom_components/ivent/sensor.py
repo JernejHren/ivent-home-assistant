@@ -5,7 +5,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import SIGNAL_STRENGTH_DECIBELS_MILLIWATT, UnitOfTime
+from homeassistant.const import (
+    PERCENTAGE, REVOLUTIONS_PER_MINUTE, SIGNAL_STRENGTH_DECIBELS_MILLIWATT, UnitOfTime,
+)
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -13,10 +15,12 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
 
+from .backend import IVentSensorBackend
 from .airflow import DIRECTIONS, DIRECTION_STOPPED, airflow_direction
 from .const import CONF_MODE, DOMAIN, MODE_CLOUD, MODE_HYBRID, MODE_LOCAL
 from .coordinator import IVentConfigEntry, IVentCoordinator, IVentDeviceData, IVentGroupData
 from .entity import IVentGroupEntity, IVentDeviceEntity
+from .unit_diagnostics import IVentUnitDiagnosticsCoordinator
 
 PARALLEL_UPDATES = 1
 
@@ -35,6 +39,14 @@ PROFILE_DURATION_TRANSLATION_KEYS: dict[str, str] = {
 }
 
 
+# key -> (unit, device class, state class)
+UNIT_READINGS: dict[str, tuple[str, SensorDeviceClass | None, SensorStateClass]] = {
+    "fan_power": (PERCENTAGE, None, SensorStateClass.MEASUREMENT),
+    "rpm": (REVOLUTIONS_PER_MINUTE, None, SensorStateClass.MEASUREMENT),
+    "work_time": (UnitOfTime.SECONDS, SensorDeviceClass.DURATION, SensorStateClass.TOTAL_INCREASING),
+}
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: IVentConfigEntry,
@@ -44,6 +56,9 @@ async def async_setup_entry(
     coordinator: IVentCoordinator = entry.runtime_data.coordinator
 
     added_entities: set[str] = set()
+    client = entry.runtime_data.client
+    readings = (IVentUnitDiagnosticsCoordinator(hass, coordinator, client)
+                if isinstance(client, IVentSensorBackend) else None)
 
     def _add_new_entities() -> None:
         if coordinator.data is None:
@@ -85,6 +100,15 @@ async def async_setup_entry(
             if uid_direction not in added_entities:
                 added_entities.add(uid_direction)
                 new_entities.append(IVentAirflowDirectionSensor(coordinator, device))
+
+        if readings is not None:
+            for device in coordinator.data.devices_by_mac.values():
+                for key in UNIT_READINGS:
+                    uid_reading = f"{device.mac_address}_{key}"
+                    if uid_reading not in added_entities:
+                        added_entities.add(uid_reading)
+                        new_entities.append(
+                            IVentUnitReadingSensor(coordinator, readings, device, key))
 
         if new_entities:
             async_add_entities(new_entities)
@@ -256,6 +280,52 @@ class IVentAirflowDirectionSensor(IVentDeviceEntity, SensorEntity):
         self._cancel_timer = None
         self.async_write_ha_state()
         self._schedule_next_change()
+
+
+class IVentUnitReadingSensor(IVentDeviceEntity, SensorEntity):
+    """A value read from the unit itself (local and combined mode).
+
+    unique_id: {mac_address}_{key}
+    """
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(
+        self,
+        coordinator: IVentCoordinator,
+        readings: IVentUnitDiagnosticsCoordinator,
+        device_data: IVentDeviceData,
+        key: str,
+    ) -> None:
+        super().__init__(coordinator, device_data)
+        self._readings = readings
+        self._key = key
+        self._attr_unique_id = f"{self._device_mac}_{key}"
+        self._attr_translation_key = key
+        unit, device_class, state_class = UNIT_READINGS[key]
+        self._attr_native_unit_of_measurement = unit
+        self._attr_device_class = device_class
+        self._attr_state_class = state_class
+        if device_class is SensorDeviceClass.DURATION:
+            self._attr_suggested_unit_of_measurement = UnitOfTime.HOURS
+            self._attr_suggested_display_precision = 0
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(self._readings.async_add_listener(
+            self.async_write_ha_state, self._device_mac))
+        await self._readings.async_request_refresh()
+
+    @property
+    def available(self) -> bool:
+        device = self._device
+        return (super().available and device is not None and device.alive
+                and self._device_mac in self._readings.data)
+
+    @property
+    def native_value(self) -> int | None:
+        return self._readings.data.get(self._device_mac, {}).get(self._key)
 
 
 # ---------------------------------------------------------------------------

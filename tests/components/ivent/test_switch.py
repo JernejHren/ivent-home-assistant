@@ -1,22 +1,12 @@
 # tests/components/ivent/test_switch.py
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 async def test_switch_entities(hass: HomeAssistant, mock_config_entry, mock_api_client):
     """Test switch entities setup and initial states."""
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
-
-    # LED Switch
-    led_entity = "switch.dnevna_soba_led_lights"
-    state = hass.states.get(led_entity)
-    assert state is not None
-    assert state.state == "on"
-
-    # Buzzer Switch
-    buzzer_entity = "switch.dnevna_soba_buzzer"
-    state = hass.states.get(buzzer_entity)
-    assert state.state == "on"
 
     # Reverse Flow Switch
     reverse_entity = "switch.enota_1_reverse_flow"
@@ -27,30 +17,6 @@ async def test_switch_entities(hass: HomeAssistant, mock_config_entry, mock_api_
     state = hass.states.get(schedule_entity)
     assert state is not None
     assert state.state == "on"
-
-async def test_led_switch_turn_on_off(hass: HomeAssistant, mock_config_entry, mock_api_client):
-    """Test LED switch turn_on and turn_off."""
-    await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    await hass.async_block_till_done()
-    led_entity = "switch.dnevna_soba_led_lights"
-
-    await hass.services.async_call("switch", "turn_off", {"entity_id": led_entity}, blocking=True)
-    mock_api_client.async_modify_group.assert_called_with(1, {"led_mode": "LedOffMode"})
-
-    await hass.services.async_call("switch", "turn_on", {"entity_id": led_entity}, blocking=True)
-    mock_api_client.async_modify_group.assert_called_with(1, {"led_mode": "LedOnMode"})
-
-async def test_buzzer_switch_turn_on_off(hass: HomeAssistant, mock_config_entry, mock_api_client):
-    """Test Buzzer switch turn_on and turn_off."""
-    await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    await hass.async_block_till_done()
-    buzzer_entity = "switch.dnevna_soba_buzzer"
-
-    await hass.services.async_call("switch", "turn_off", {"entity_id": buzzer_entity}, blocking=True)
-    mock_api_client.async_modify_group.assert_called_with(1, {"buzzer_mode": "BuzzerOffMode"})
-
-    await hass.services.async_call("switch", "turn_on", {"entity_id": buzzer_entity}, blocking=True)
-    mock_api_client.async_modify_group.assert_called_with(1, {"buzzer_mode": "BuzzerOnMode"})
 
 async def test_special_mode_switches(hass: HomeAssistant, mock_config_entry, mock_api_client):
     """Test all special mode switches (Night1, Night2, Snooze, Boost)."""
@@ -111,10 +77,12 @@ async def test_optimistic_state_ignores_stale_data(hass: HomeAssistant, mock_con
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    led_entity = "switch.dnevna_soba_led_lights"
+    led_entity = er.async_get(hass).async_get_entity_id(
+        "select", "ivent", f"{mock_config_entry.entry_id}_1_led_mode")
     
     # Send a turn off command
-    await hass.services.async_call("switch", "turn_off", {"entity_id": led_entity}, blocking=True)
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": led_entity, "option": "off"}, blocking=True)
     
     # Verify entity optimistically updated to "off"
     assert hass.states.get(led_entity).state == "off"
@@ -140,3 +108,17 @@ async def test_optimistic_state_ignores_stale_data(hass: HomeAssistant, mock_con
         
         # Now it should have reverted to "on" based on the coordinator's stale polling
         assert hass.states.get(led_entity).state == "on"
+
+async def test_replaced_switches_are_removed(
+    hass: HomeAssistant, mock_config_entry, mock_api_client,
+):
+    """Registry entries of the former LED and buzzer switches disappear on update."""
+    registry = er.async_get(hass)
+    old = [registry.async_get_or_create(
+        "switch", "ivent", f"{mock_config_entry.entry_id}_1_{key}",
+        config_entry=mock_config_entry).entity_id for key in ("led", "buzzer")]
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert all(registry.async_get(entity_id) is None for entity_id in old)
+    assert registry.async_get_entity_id(
+        "switch", "ivent", f"{mock_config_entry.entry_id}_1_iventboost")
